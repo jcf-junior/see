@@ -1,23 +1,52 @@
-# !/bin/sh
+# !/bin/bash
 
 reset="\033[0m"
 bold="\033[1m"
 color_green="\033[32m"
 color_red="\033[31m"
 
-mkdir /tmp/see
-
+tempPath="/tmp/see"
+installPath="$HOME/.local/bin"
 cpuArch=$(uname -i)
 targetArch=""
 
-if [ $cpuArch = "x86_64" ]
+if [ ! -d "$tempPath" ]; then
+    mkdir "$tempPath"
+fi
+
+if [ ! -d "$installPath" ]; then
+    mkdir "$installPath"
+fi
+
+if [ $cpuArch = "x86_64" ]; then
     echo "Detected amd64 architecture"
     targetArch="amd64"
 else
-    targetArch="arm64'
+    echo "Detected arm64 architecture"
+    targetArch="arm64"
 fi
-    curl -fsSLo "/tmp/see/see_$targetArch.deb" "https://github.com/jcf-junior/see/releases/latest/download/see_$targetArch.deb"
 
-chmod +x "/tmp/see/see_$targetArch.deb"
+echo "Downloading update files"
+curl -fsSLo "$tempPath/see_$targetArch" "https://github.com/jcf-junior/see/releases/latest/download/see_linux_$targetArch"
 
-sudo apt install "/tmp/see/see_$targetArch.deb"
+chmod +x "$tempPath/see_$targetArch"
+
+echo "Copying see to $installPath"
+cp "$tempPath/see_$targetArch" "$installPath/see"
+
+if "$installPath/see" -v > /dev/null 2>&1; then
+
+    echo "see is installed!"
+
+    if ! see -v > /dev/null 2>&1; then
+        echo "/.local/bin is not in your PATH. You must add it manually"
+    fi
+
+else
+    echo "Something went wrong:"
+    echo $(see -v)
+fi
+
+if [ -d "$tempPath" ]; then
+    rm -rf /tmp/see
+fi
