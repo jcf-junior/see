@@ -24,7 +24,8 @@ func main() {
 	flag.Parse()
 
 	if *updateVersion {
-		update.UpdateSystemWide(formattedCurrentVersion)
+		update.UpdateForUser(formattedCurrentVersion)
+		return
 	}
 
 	if *showVersion {

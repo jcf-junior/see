@@ -7,11 +7,10 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
-	"runtime"
 	"see/internals/utils"
 )
 
-func UpdateSystemWide(currentVersion string) {
+func UpdateForUser(currentVersion string) {
 
 	latestVersion, err := utils.CheckNewVersion()
 	if err != nil {
@@ -26,46 +25,43 @@ func UpdateSystemWide(currentVersion string) {
 	fmt.Println("Latest Version: ", latestVersion)
 	fmt.Println("Current Version: ", currentVersion)
 
-	// TODO: Change .deb to include version
-	url := fmt.Sprintf("https://github.com/jcf-junior/see/releases/latest/download/see_%s.deb", runtime.GOARCH)
-
-	updatePath := "usr/bin/see"
-	updateFilePath := fmt.Sprintf("%s/see_%s.update.deb", updatePath, runtime.GOARCH)
+	const url = "https://raw.githubusercontent.com/jcf-junior/see/refs/heads/main/install.sh"
 
 	res, err := http.Get(url)
 	if err != nil {
-		log.Fatal("Failed to get latest release")
+		log.Fatal(err)
 	}
 	defer res.Body.Close()
 
-	updateFiles, err := os.Create(updateFilePath)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer updateFiles.Close()
-
-	fmt.Println("Downloading files to", updateFilePath)
-	_, err = io.Copy(updateFiles, res.Body)
+	installScript, err := os.Create("/tmp/see_install.sh")
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	install := exec.Command("apt", "install", updateFilePath)
-	install.Stdin = os.Stdin
-	install.Stdout = os.Stdout
-	install.Stderr = os.Stderr
-
-	fmt.Println("Installing files..")
-	err = install.Run()
-	if err != nil {
-		log.Fatal("Failed to install downloaded files: ", err)
-	}
-
-	fmt.Println("Removing temporary files...")
-	err = os.Remove(updateFilePath)
+	_, err = io.Copy(installScript, res.Body)
 	if err != nil {
 		log.Fatal(err)
-	} else {
-		fmt.Println("Update completed successfully")
+	}
+
+	err = installScript.Close()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	installCmd := exec.Command("sh", "/tmp/see_install.sh")
+	installCmd.Stdout = os.Stdout
+	installCmd.Stderr = os.Stderr
+	installCmd.Stdin = os.Stdin
+	
+	err = installCmd.Run()
+	if err != nil {
+		log.Fatal(err)
+	}
+	
+	
+	err = os.Remove("/tmp/see_install.sh")
+	if err != nil {
+		fmt.Println("Remove failed")
+		log.Fatal(err)
 	}
 }

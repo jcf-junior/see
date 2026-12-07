@@ -36,7 +36,7 @@ cp "$tempPath/see_$targetArch" "$installPath/see"
 
 if "$installPath/see" -v > /dev/null 2>&1; then
 
-    echo "see is installed!"
+    echo "see installed successfully!"
 
     if ! see -v > /dev/null 2>&1; then
         echo "/.local/bin is not in your PATH. You must add it manually"
